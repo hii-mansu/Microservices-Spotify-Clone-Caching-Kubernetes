@@ -1,0 +1,28 @@
+import mongoose, { Schema, Document } from "mongoose";
+;
+const userSchema = new Schema({
+    name: {
+        type: String,
+        required: true
+    },
+    email: {
+        type: String,
+        required: true,
+        unique: true
+    },
+    password: {
+        type: String,
+        required: true
+    },
+    role: {
+        type: String,
+        default: "user"
+    },
+    playList: [{
+            type: String
+        }],
+}, {
+    timestamps: true
+});
+export const User = mongoose.model("User", userSchema);
+//# sourceMappingURL=model.js.map
