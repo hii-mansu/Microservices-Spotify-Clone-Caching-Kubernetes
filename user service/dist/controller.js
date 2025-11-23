@@ -25,6 +25,7 @@ const registerUser = async (req, res) => {
 const loginUser = async (req, res) => {
     try {
         const { email, password } = req.body;
+        console.log(email, password);
         const user = await User.findOne({ email });
         if (!user) {
             return res.status(400).json({ message: "User not exist" });
@@ -38,6 +39,7 @@ const loginUser = async (req, res) => {
         return res.status(200).json({ message: "User loggedin", user: { name: user.name, email: user.email }, token });
     }
     catch (error) {
+        console.log(error);
         return res.status(404).json({ message: "Error at user service in login user" });
     }
 };
@@ -50,5 +52,29 @@ const fatchProfile = async (req, res) => {
         return res.status(404).json({ message: "Error at user service in profile fatch" });
     }
 };
-export { registerUser, loginUser, fatchProfile };
+const addToPlaylist = async (req, res) => {
+    try {
+        const userId = req.user?._id;
+        const songId = req.params.id;
+        const user = await User.findById(userId);
+        if (!user) {
+            return res.status(404).json({
+                message: "NO user with this id",
+            });
+        }
+        if (user?.playList.includes(songId)) {
+            const index = user.playList.indexOf(songId);
+            user.playList.splice(index, 1);
+            await user.save();
+            return res.status(200).json({ message: "Removed from playlist" });
+        }
+        user.playList.push(songId);
+        await user.save();
+        return res.status(200).json({ message: "Added to playlist" });
+    }
+    catch (error) {
+        return res.status(400).json({ message: "Error in add playlist" });
+    }
+};
+export { registerUser, loginUser, fatchProfile, addToPlaylist };
 //# sourceMappingURL=controller.js.map

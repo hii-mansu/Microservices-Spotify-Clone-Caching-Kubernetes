@@ -1,11 +1,14 @@
 import express from 'express';
-import { fatchProfile, loginUser, registerUser } from './controller.js';
+import { fatchProfile, loginUser, registerUser, addToPlaylist } from './controller.js';
 import { isAuth } from './middleware.js';
+import cors from 'cors';
 
 const router = express.Router();
 
+
 router.post("/user/register", registerUser);
-router.get("/user/login", loginUser);
+router.post("/user/login", loginUser);
+router.get("/user/addToPlaylist/:id",isAuth, addToPlaylist);
 router.get("/user/profile", isAuth, fatchProfile);
 
 export default router

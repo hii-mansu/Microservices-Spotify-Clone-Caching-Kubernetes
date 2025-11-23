@@ -2,6 +2,7 @@ import { response } from 'express';
 import getBuffer from './dataUri.js';
 import cloudinary from 'cloudinary';
 import { sql } from './DB.js';
+import { redisClint } from './index.js';
 ;
 const addAlbum = async (req, res) => {
     try {
@@ -24,6 +25,11 @@ const addAlbum = async (req, res) => {
         const result = await sql `
     INSERT INTO albums (title, description, thumbnail) VALUES(${title}, ${description}, ${cloud.secure_url} )RETURNING *
     `;
+        if (redisClint.isReady) {
+            await redisClint.del("albums");
+            console.log("Cache cleared.");
+        }
+        ;
         return res.status(200).json({ success: true, message: "File album created", album: result[0] });
     }
     catch (error) {
@@ -56,6 +62,11 @@ const addSong = async (req, res) => {
         });
         const result = await sql `
         INSERT INTO musics (title, description, audio, album_id ) VALUES(${title}, ${description}, ${cloud.secure_url}, ${album})`;
+        if (redisClint.isReady) {
+            await redisClint.del("songs");
+            console.log("Cache cleared.");
+        }
+        ;
         return res.status(200).json({ success: true, message: "Song uploaded." });
     }
     catch (error) {
@@ -85,6 +96,11 @@ const uploadThumbnail = async (req, res) => {
         const cloud = await cloudinary.v2.uploader.upload(fileBuffer.content, {
             folder: "thumbnails",
         });
+        if (redisClint.isReady) {
+            await redisClint.del("songs");
+            console.log("Cache cleared.");
+        }
+        ;
         const result = await sql `UPDATE musics SET thumbnail = ${cloud.secure_url} WHERE id = ${req.params.id} RETURNING *`;
         return res.status(200).json({ success: true, message: "Thumbnail updated.", song: result[0] });
     }
@@ -105,6 +121,11 @@ const deleteAlbum = async (req, res) => {
         }
         await sql `DELETE FROM musics WHERE album_id = ${req.params.id}`;
         await sql `DELETE FROM albums WHERE id = ${req.params.id}`;
+        if (redisClint.isReady) {
+            await redisClint.del("albums");
+            console.log("Cache cleared.");
+        }
+        ;
         return res.status(200).json({ success: true, message: "Album deleted" });
     }
     catch (error) {
@@ -123,6 +144,11 @@ const deleteSong = async (req, res) => {
             return res.status(404).json({ success: false, message: "Song not found." });
         }
         await sql `DELETE FROM musics WHERE id = ${req.params.id}`;
+        if (redisClint.isReady) {
+            await redisClint.del("songs");
+            console.log("Cache cleared.");
+        }
+        ;
         return res.status(200).json({ success: true, message: "Song deleted" });
     }
     catch (error) {

@@ -2,6 +2,7 @@ import{ response, type Request, type Response } from 'express';
 import getBuffer from './dataUri.js';
 import cloudinary from 'cloudinary';
 import { sql } from './DB.js';
+import { redisClint } from './index.js';
 
 interface AuthenticateRequest extends Request{
     user?:{
@@ -30,6 +31,10 @@ const addAlbum = async(req:AuthenticateRequest, res:Response)=>{
     const result = await sql`
     INSERT INTO albums (title, description, thumbnail) VALUES(${title}, ${description}, ${cloud.secure_url} )RETURNING *
     `;
+    if(redisClint.isReady){
+        await redisClint.del("albums");
+        console.log("Cache cleared.")
+    };
     return res.status(200).json({success:true, message:"File album created", album:result[0]});
     } catch (error) {
         return res.status(403).json({success:false, message:"Error in admin service in cotroller at add adlbum."});
@@ -64,6 +69,10 @@ const addSong = async(req:AuthenticateRequest, res:Response)=>{
         });
         const result = await sql`
         INSERT INTO musics (title, description, audio, album_id ) VALUES(${title}, ${description}, ${cloud.secure_url}, ${album})`;
+            if(redisClint.isReady){
+        await redisClint.del("songs");
+        console.log("Cache cleared.")
+    };
         return res.status(200).json({success:true, message:"Song uploaded."});
     } catch (error) {
         return res.status(403).json({success:false, message:"Error in admin service in cotroller at add song.", error});
@@ -90,6 +99,10 @@ const uploadThumbnail = async(req:AuthenticateRequest, res:Response)=>{
         const cloud = await cloudinary.v2.uploader.upload(fileBuffer.content, {
             folder: "thumbnails",
         });
+        if(redisClint.isReady){
+        await redisClint.del("songs");
+        console.log("Cache cleared.")
+    };
         const result = await sql`UPDATE musics SET thumbnail = ${cloud.secure_url} WHERE id = ${req.params.id} RETURNING *`;
         return res.status(200).json({success:true, message:"Thumbnail updated.", song:result[0]});
     } catch (error) {
@@ -110,6 +123,10 @@ const deleteAlbum = async(req:AuthenticateRequest, res:Response)=>{
 
         await sql`DELETE FROM musics WHERE album_id = ${req.params.id}`;
         await sql`DELETE FROM albums WHERE id = ${req.params.id}`;
+        if(redisClint.isReady){
+        await redisClint.del("albums");
+        console.log("Cache cleared.")
+    };
         return res.status(200).json({success:true, message:"Album deleted"});
     } catch (error) {
         return res.status(403).json({success:false, message:"Error in admin service in cotroller at delete album.", error});
@@ -128,6 +145,10 @@ const deleteSong = async(req:AuthenticateRequest, res:Response)=>{
         }
 
         await sql`DELETE FROM musics WHERE id = ${req.params.id}`;
+        if(redisClint.isReady){
+        await redisClint.del("songs");
+        console.log("Cache cleared.")
+    };
         return res.status(200).json({success:true, message:"Song deleted"});
     } catch (error) {
         return res.status(403).json({success:false, message:"Error in admin service in cotroller at delete song.", error});

@@ -4,6 +4,7 @@ import { User, type UserI } from "./model.js";
 
 export interface AuthRequest extends Request{
     user?: UserI | null;
+    songId?: string | null;
 }
 
 const isAuth = async(req: AuthRequest, res: Response, next: NextFunction):Promise<any> =>{

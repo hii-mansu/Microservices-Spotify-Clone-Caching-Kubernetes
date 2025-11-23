@@ -21,9 +21,11 @@ interface AuthenticatedRequest extends Request{
 const isAuth = async(req: AuthenticatedRequest, res: Response, next:NextFunction):Promise<any>=>{
     try {
         const token = req.headers.token as string;
+        console.log("run 1")
         if(!token){
             return res.status(403).json({success:false, message:"Not authenticated, token not found."});
         };
+        console.log("run 2")
         const {data} = await axios.get(`${process.env.USER_SIDE_URL}/api/v1/user/profile`, {
             headers:{
                 token,
@@ -32,6 +34,7 @@ const isAuth = async(req: AuthenticatedRequest, res: Response, next:NextFunction
         if(!data){
             console.log("Data not fatched");
         }
+        console.log("run 3")
         req.user = data.user;
         next();
     } catch (error) {
